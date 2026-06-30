@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tunagohan/DevAuthManager/schema/export-file.schema.json",
+  "title": "DevAuthManager export file",
+  "description": "Authoritative shape of a DevAuthManager export. The runtime validator in src/validation.ts is the enforced source of truth; this schema documents the same contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "formatVersion", "exportType", "appVersion", "exportedAt", "payload"],
+  "properties": {
+    "format": { "const": "dev-auth-manager" },
+    "formatVersion": { "type": "integer", "enum": [1] },
+    "exportType": { "type": "string", "enum": ["full", "settings-only"] },
+    "appVersion": { "type": "string", "maxLength": 64 },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "payload": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "exportType": { "const": "full" } } },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/fullBackupPayload" } } }
+    },
+    {
+      "if": { "properties": { "exportType": { "const": "settings-only" } } },
+      "then": { "properties": { "payload": { "$ref": "#/$defs/settingsOnlyPayload" } } }
+    }
+  ],
+  "$defs": {
+    "encryptedValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["iv", "data"],
+      "properties": {
+        "iv": { "type": "string", "pattern": "^[A-Za-z0-9+/]+={0,2}$", "maxLength": 65536 },
+        "data": { "type": "string", "pattern": "^[A-Za-z0-9+/]+={0,2}$", "maxLength": 65536 }
+      }
+    },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,128}$" },
+    "url": { "type": "string", "pattern": "^https?://" },
+    "fullBackupPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "encryption", "environments"],
+      "properties": {
+        "schemaVersion": { "type": "integer", "enum": [1] },
+        "encryption": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["salt", "iterations", "verifier"],
+          "properties": {
+            "salt": { "type": "string", "pattern": "^[A-Za-z0-9+/]+={0,2}$" },
+            "iterations": { "type": "integer", "minimum": 1, "maximum": 10000000 },
+            "verifier": { "$ref": "#/$defs/encryptedValue" }
+          }
+        },
+        "environments": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": { "$ref": "#/$defs/environmentFull" }
+        }
+      }
+    },
+    "settingsOnlyPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "environments"],
+      "properties": {
+        "schemaVersion": { "type": "integer", "enum": [1] },
+        "environments": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": { "$ref": "#/$defs/environmentSettings" }
+        }
+      }
+    },
+    "environmentFull": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "url", "enabled", "order", "basicAuth", "applicationLogin"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "maxLength": 8192 },
+        "url": { "$ref": "#/$defs/url" },
+        "memo": { "type": "string", "maxLength": 8192 },
+        "enabled": { "type": "boolean" },
+        "order": { "type": "number" },
+        "permissionGranted": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "basicAuth": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "username": { "$ref": "#/$defs/encryptedValue" },
+            "password": { "$ref": "#/$defs/encryptedValue" }
+          }
+        },
+        "applicationLogin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["loginPath", "autoSubmit", "accounts"],
+          "properties": {
+            "loginPath": { "type": "string", "maxLength": 8192 },
+            "usernameSelector": { "type": "string", "maxLength": 8192 },
+            "passwordSelector": { "type": "string", "maxLength": 8192 },
+            "submitSelector": { "type": "string", "maxLength": 8192 },
+            "autoSubmit": { "type": "boolean" },
+            "accounts": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "label"],
+                "properties": {
+                  "id": { "$ref": "#/$defs/id" },
+                  "label": { "type": "string", "maxLength": 8192 },
+                  "username": { "$ref": "#/$defs/encryptedValue" },
+                  "password": { "$ref": "#/$defs/encryptedValue" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "environmentSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "url", "enabled", "order", "basicAuth", "applicationLogin"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "maxLength": 8192 },
+        "url": { "$ref": "#/$defs/url" },
+        "memo": { "type": "string", "maxLength": 8192 },
+        "enabled": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "basicAuth": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled"],
+          "properties": { "enabled": { "type": "boolean" } }
+        },
+        "applicationLogin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["loginPath", "autoSubmit", "accounts"],
+          "properties": {
+            "loginPath": { "type": "string", "maxLength": 8192 },
+            "usernameSelector": { "type": "string", "maxLength": 8192 },
+            "passwordSelector": { "type": "string", "maxLength": 8192 },
+            "submitSelector": { "type": "string", "maxLength": 8192 },
+            "autoSubmit": { "type": "boolean" },
+            "accounts": {
+              "type": "array",
+              "maxItems": 1000,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "label"],
+                "properties": {
+                  "id": { "$ref": "#/$defs/id" },
+                  "label": { "type": "string", "maxLength": 8192 }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

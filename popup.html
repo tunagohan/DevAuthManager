@@ -1,0 +1,21 @@
+<meta charset="utf-8" />
+<title>DevAuthManager</title>
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; width: 300px; margin: 0; padding: 10px; }
+  h1 { font-size: 14px; margin: 0 0 8px; }
+  .env { border: 1px solid #ddd; border-radius: 5px; padding: 8px; margin-bottom: 8px; }
+  .env.no-permission { border-color: #e0a0a0; background: #fdf2f2; }
+  .name { font-weight: bold; }
+  .muted { color: #777; }
+  .warn { color: #b00020; }
+  button { font: inherit; cursor: pointer; }
+  .acct { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+  #lock { display: flex; gap: 6px; margin-bottom: 8px; }
+  #lock input { flex: 1; }
+  footer { margin-top: 8px; }
+</style>
+<h1>DevAuthManager</h1>
+<div id="lock"></div>
+<div id="list"></div>
+<footer><a href="#" id="open-options">設定を開く</a></footer>
+<script type="module" src="./dist/ui/popup.js"></script>

@@ -1,0 +1,101 @@
+<meta charset="utf-8" />
+<title>DevAuthManager — 設定</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 0; color: #1c1c1c; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #ddd; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0 auto 0 0; }
+  button { font: inherit; padding: 6px 12px; cursor: pointer; }
+  .data-group { display: flex; gap: 8px; padding: 4px 8px; border: 1px solid #c8c8d8; border-radius: 6px; background: #f4f4fb; }
+  .data-group::before { content: "データ"; align-self: center; font-size: 11px; color: #666; margin-right: 4px; }
+  main { padding: 16px; max-width: 820px; }
+  #lock-bar { display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #fff7e6; border-bottom: 1px solid #f0d9a0; }
+  #lock-bar.unlocked { background: #e9f7ec; border-color: #bfe3c6; }
+  .env { border: 1px solid #ddd; border-radius: 6px; padding: 12px; margin-bottom: 12px; }
+  .env.no-permission { border-color: #e0a0a0; background: #fdf2f2; }
+  .env h3 { margin: 0 0 8px; font-size: 14px; }
+  .env label { display: block; margin: 6px 0 2px; font-size: 12px; color: #555; }
+  .env input[type=text], .env input[type=url], .env input[type=password], .env textarea { width: 100%; box-sizing: border-box; }
+  .perm-warning { color: #b00020; font-size: 12px; margin-top: 6px; }
+  fieldset.accounts { margin-top: 10px; border: 1px solid #e0e0e8; border-radius: 6px; }
+  fieldset.accounts legend { font-size: 12px; color: #555; padding: 0 4px; }
+  .account { border-top: 1px dashed #e5e5e5; padding-top: 6px; margin-top: 6px; }
+  .account:first-of-type { border-top: none; }
+  dialog { max-width: 560px; border: 1px solid #bbb; border-radius: 8px; }
+  dialog h2 { margin-top: 0; font-size: 16px; }
+  .warn { background: #fdecea; border: 1px solid #f5c6cb; padding: 10px; border-radius: 6px; white-space: pre-wrap; }
+  .row { margin: 8px 0; }
+  .muted { color: #666; font-size: 12px; }
+  ul { margin: 4px 0; padding-left: 20px; }
+  .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+</style>
+
+<header>
+  <h1>DevAuthManager</h1>
+  <button id="btn-new">New</button>
+  <span class="data-group">
+    <button id="btn-import">Import</button>
+    <button id="btn-export">Export</button>
+  </span>
+  <button id="btn-save">すべて保存</button>
+</header>
+
+<div id="lock-bar">
+  <span id="lock-status"></span>
+  <input id="master-pw" type="password" placeholder="マスターパスワード" autocomplete="off" />
+  <button id="btn-unlock" type="button">ロック解除</button>
+</div>
+
+<main>
+  <div id="env-list"></div>
+  <p id="empty-note" class="muted" hidden>環境設定がありません。「New」で追加してください。</p>
+</main>
+
+<input id="file-input" type="file" accept=".json,application/json" hidden />
+
+<dialog id="export-dialog">
+  <h2>エクスポート</h2>
+  <div class="row">
+    <label><input type="radio" name="export-type" value="full" checked /> 完全バックアップ（暗号化済み認証情報を含む）</label>
+    <label><input type="radio" name="export-type" value="settings-only" /> 設定のみ（認証情報を除外）</label>
+  </div>
+  <p id="settings-note" class="muted" hidden>※ 認証情報（Basic認証ID/PW、ログインユーザーID/PW、暗号化鍵情報）は含まれません。</p>
+  <div id="full-warning" class="warn">このバックアップには暗号化された認証情報が含まれます。
+
+暗号化されていますが、ファイルを第三者へ渡したり、公開された場所へ保存したりしないでください。
+復元には、バックアップ作成時のマスターパスワードが必要です。</div>
+  <div class="dialog-actions">
+    <button id="export-cancel">キャンセル</button>
+    <button id="export-confirm">エクスポート</button>
+  </div>
+</dialog>
+
+<dialog id="import-dialog">
+  <h2>インポートの確認</h2>
+  <div id="preview-body"></div>
+  <div class="row">
+    <strong>インポート方法</strong><br />
+    <label><input type="radio" name="import-mode" value="merge" checked /> 現在の設定へ追加・統合する</label>
+    <label><input type="radio" name="import-mode" value="replace" /> すべて置き換える</label>
+  </div>
+  <div id="replace-warning" class="warn" hidden>現在登録されているすべての環境設定と認証情報が削除されます。
+
+この操作は元に戻せません。
+続行する前に、必要に応じて現在の設定をエクスポートしてください。</div>
+  <div id="backup-pw-row" class="row" hidden>
+    <label>バックアップ作成時のマスターパスワード（現在のものと異なる場合があります）</label>
+    <input id="backup-pw" type="password" autocomplete="off" />
+  </div>
+  <div id="conflict-list"></div>
+  <div class="dialog-actions">
+    <button id="import-cancel">キャンセル</button>
+    <button id="import-confirm">インポート実行</button>
+  </div>
+</dialog>
+
+<dialog id="result-dialog">
+  <h2>インポート結果</h2>
+  <div id="result-body"></div>
+  <div class="dialog-actions"><button id="result-close">閉じる</button></div>
+</dialog>
+
+<script type="module" src="./dist/ui/options.js"></script>
